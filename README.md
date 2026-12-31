@@ -10,15 +10,14 @@ This project demonstrates a CI/CD workflow that retrieves application code from 
 
 
 
-GitHub as Source Code Repository
-
-Jenkins as CI/CD Tool
-
-Docker for Containerization
-
-Docker Hub as Container Registry
-
-Ubuntu Local Machine as Deployment Server
+| Technology | Purpose |
+| --- | --- |
+| GitHub | Source code repository |
+| Jenkins | CI/CD automation |
+| Docker | Containerization |
+| Docker Hub | Container image registry |
+| Ubuntu | Local deployment server |
+| Node.js | Sample application |
 
 
 
