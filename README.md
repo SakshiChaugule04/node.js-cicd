@@ -23,252 +23,282 @@ This project demonstrates a CI/CD workflow that retrieves application code from 
 
 **Project Architecture**
 
+
+```text
 Developer
-    |  
+   |
+   v
 GitHub Repository
-    |   
+   |
+   v
 Jenkins Pipeline
-    |    
+   |
+   v
 Build Docker Image
-    | 
+   |
+   v
 Push Image to Docker Hub
-    |
-Pull Latest Image
-    |    
-Deploy Container
-    | 
-Docker Container
-    |    
+   |
+   v
+Pull Image on Ubuntu
+   |
+   v
+Deploy Docker Container
+   |
+   v
 Node.js Application
+```
 
 **Setup**
 
 
+### Step 1: Install Java
 
-**Step 1: Install Java**
+Jenkins currently requires Java 21 or newer. Use the [official Jenkins installation guide](https://www.jenkins.io/doc/book/installing/linux/) for supported versions.
 
+**Update packages:**
 
-Official Site:
-
-
-
-
-
-https://www.jenkins.io/doc/book/installing/
-
-
-
+```bash
 sudo apt update
+```
 
+**Install Java:**
 
+```bash
+sudo apt install fontconfig openjdk-21-jre -y
+```
 
-sudo apt install openjdk-17-jdk -y
+**Verify Java:**
 
-
-
+```bash
 java -version
+```
 
+### Step 2: Install Jenkins
 
+**Add the current Jenkins LTS repository signing key:**
 
-**Step 2: Install Jenkins**
+```bash
+sudo mkdir -p /etc/apt/keyrings
+sudo wget -O /etc/apt/keyrings/jenkins-keyring.asc https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+```
 
+**Add the Jenkins repository:**
 
+```bash
+echo 'deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/' | sudo tee /etc/apt/sources.list.d/jenkins.list > /dev/null
+```
 
-curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key | sudo tee /usr/share/keyrings/jenkins-keyring.asc > /dev/null
+**Install Jenkins:**
 
-
-
-echo deb \[signed-by=/usr/share/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/ | sudo tee /etc/apt/sources.list.d/jenkins.list > /dev/null
-
-
-
+```bash
 sudo apt update
+```
 
-
-
+```bash
 sudo apt install jenkins -y
+```
 
+**Enable and start Jenkins:**
 
-
-Start Jenkins:
-
+```bash
 sudo systemctl enable jenkins
+```
 
-sudo systemctl start Jenkins
+```bash
+sudo systemctl start jenkins
+```
 
+**Verify status:**
 
+```bash
+sudo systemctl status jenkins
+```
 
-Verify:
+**Get the initial administrator password (keep it private):**
 
-sudo systemctl status Jenkins
-
-
-
-Get Admin Password:
-
+```bash
 sudo cat /var/lib/jenkins/secrets/initialAdminPassword
+```
 
+**Access Jenkins locally:**
 
-
-Access:
-
+```text
 http://localhost:8080
+```
 
+### Step 3: Install Docker
 
+For a new setup, follow the [official Docker Engine installation guide for Ubuntu](https://docs.docker.com/engine/install/ubuntu/). The Ubuntu `docker.io` package is a distribution-provided alternative, not the same package as Docker's official `docker-ce` installation. Avoid mixing installation methods.
 
-**Step 3: Install Docker**
+**If using Ubuntu's `docker.io` package:**
 
-
-
+```bash
 sudo apt install docker.io -y
+```
 
+**Enable Docker:**
 
-
-Start Docker:
-
+```bash
 sudo systemctl enable docker
+```
 
+**Start Docker:**
+
+```bash
 sudo systemctl start docker
+```
 
+**Verify:**
 
-
-Verify:
-
+```bash
 docker --version
+```
 
+### Step 4: Give Jenkins Access to Docker
 
+**Security warning:** Membership in the `docker` group grants root-level privileges. Use this approach only on a trusted local learning machine, or use a dedicated isolated Jenkins build agent.
 
-**Step 4: Give Jenkins Access To Docker**
+**Add the Jenkins service account to the Docker group:**
 
+```bash
+sudo usermod -aG docker jenkins
+```
 
+**Restart Jenkins so the new group membership is applied:**
 
-sudo usermod -aG docker Jenkins
+```bash
+sudo systemctl restart jenkins
+```
 
+**Verify group membership:**
 
+```bash
+id jenkins
+```
 
-Restart Services:
+Look for `docker` in the listed groups. The Jenkins agent that actually runs the pipeline must have Docker access.
 
-sudo systemctl restart docker
+### Step 5: Install Jenkins Plugins
 
-sudo systemctl restart Jenkins
+From **Manage Jenkins → Plugins**, install the plugins needed for your pipeline:
 
+- Pipeline
+- Git
+- Credentials Binding
+- Docker Pipeline (if using Docker Pipeline-specific steps in your Jenkinsfile)
 
+### Step 6: Add Docker Hub Credentials
 
-Verify:
+In **Manage Jenkins → Credentials**, add a credential:
 
-groups Jenkins
+| Field | Value |
+| --- | --- |
+| Kind | Username with password |
+| Username | Your Docker Hub username |
+| Password | Docker Hub access token (recommended) |
+| ID | `dockerhub` |
 
+> Never put Docker Hub passwords or tokens directly into your Jenkinsfile or GitHub repository.
 
+### Step 7: Create a Jenkins Pipeline Job
 
-Expected:
+1. Open the Jenkins dashboard.
+2. Click **New Item**.
+3. Enter **NodeJS-CICD**.
+4. Select **Pipeline** and click **OK**.
+5. Under **Pipeline**, choose **Pipeline script from SCM**.
+6. Choose **Git** and enter your GitHub repository URL.
+7. Set the correct branch (for example, `*/main`).
+8. Set **Script Path** to `Jenkinsfile` and save.
 
-jenkins docker
+**GitHub repository:** [SakshiChaugule04/nodejs-app](https://github.com/SakshiChaugule04/nodejs-app)
 
+### Step 8: Execute the Pipeline
 
+Open **NodeJS-CICD** and click **Build Now**.
 
-**Step 5: Jenkins Plugins**
+**Intended pipeline flow:**
 
-
-
-Docker Pipeline
-
-
-
-**step 6: Add Docker Hub Credentials**
-
-
-
-Username : Docker Hub Username
-
-Password : Docker Hub Password / Access Token
-
-ID       : dockerhub
-
-
-
-**Step 7: Create Jenkins Pipeline Job**
-
-
-
-New Item
-
-&#x20;  |
-
-Pipeline
-
-&#x20;  |
-
-NodeJS-CICD
-
-
-
-**Step 8: Execute Pipeline**
-
-
-
-Click:
-
-Build Now
-
-
-
-Pipeline Flow:
-
-
-
+```text
 GitHub Checkout
-
-&#x20;     |
-
+      |
+      v
 Docker Build
-
-&#x20;     |
-
+      |
+      v
 Docker Login
-
-&#x20;     |
-
+      |
+      v
 Docker Push
-
-&#x20;     |
-
+      |
+      v
 Docker Pull
-
-&#x20;     |
-
+      |
+      v
 Deploy Container
-
-&#x20;     |
-
+      |
+      v
 Application Live
+```
 
+> These stages describe the intended workflow. They must be implemented in your actual `Jenkinsfile`; this README alone does not configure them.
 
+---
 
-**Verification**
+## Verification
 
+**Check running containers:**
 
-
-Check Running Container:
-
+```bash
 docker ps
+```
 
+**Check Docker images:**
 
-
-Check Images:
-
+```bash
 docker images
+```
 
+**Open the application:**
 
-
-Open Browser:
-
+```text
 http://localhost:3000
+```
 
+**Expected application response (if configured in your Node.js app):**
 
-
-Expected Output:
-
+```text
 DevOps CI/CD Project Working
+```
+
+> The application must listen on port 3000, and the container must publish that port to the Ubuntu host. This expected output is not proof of a completed deployment.
+
+## Project Screenshots
+
+After running the project, add your own screenshots to a `screenshots/` folder and uncomment these lines:
+
+<!-- ![Jenkins Pipeline](screenshots/jenkins-pipeline.png) -->
+<!-- ![Docker Hub Image](screenshots/docker-hub.png) -->
+<!-- ![Running Application](screenshots/application.png) -->
+
+Suggested screenshots: Jenkins dashboard, successful pipeline, Docker Hub image, running Docker container, and Node.js application.
+
+## Security Notes
+
+- Use a Docker Hub access token stored in Jenkins Credentials.
+- Restrict Jenkins access and avoid publishing it openly on the internet.
+- Do not include credentials in screenshots or commits.
+- Avoid granting Docker daemon access to untrusted users or jobs.
+
+
+
+## Author
+
+**Sakshi Chaugule**  
+GitHub: [@SakshiChaugule04](https://github.com/SakshiChaugule04)
+
+
 
 
 
