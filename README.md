@@ -24,51 +24,39 @@ Ubuntu Local Machine as Deployment Server
 
 **Project Architecture**
 
-
-
 Developer
 
-&#x20;   |
-
-&#x20;   v
-
+    |
+    
 GitHub Repository
 
-&#x20;   |
-
-&#x20;   v
-
+    |
+    
 Jenkins Pipeline
 
-&#x20;   |
+    |
+    
+Build Docker Image
 
-&#x20;   +--> Build Docker Image
+    |
+    
+Push Image to Docker Hub
 
-&#x20;   |
+    |
+    
+Pull Latest Image
 
-&#x20;   +--> Push Image to Docker Hub
+    |
+    
+Deploy Container
 
-&#x20;   |
-
-&#x20;   +--> Pull Latest Image
-
-&#x20;   |
-
-&#x20;   +--> Deploy Container
-
-&#x20;   |
-
-&#x20;   v
-
+    |
+    
 Docker Container
 
-&#x20;   |
-
-&#x20;   v
-
+    |
+    
 Node.js Application
-
-
 
 **Setup**
 
@@ -79,7 +67,6 @@ Node.js Application
 
 
 Official Site:
-
 https://www.jenkins.io/doc/book/installing/
 
 
